@@ -1,0 +1,26 @@
+# Python / numba build artefacts (numba's cache=True writes *.nbi/*.nbc into __pycache__)
+__pycache__/
+*.py[cod]
+*.nbi
+*.nbc
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Raw simulation time series (~240 MB). Regenerate with scripts/run_all.py
+# or download the raw-data archive from the GitHub Release (see data/README.md).
+data/raw/
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

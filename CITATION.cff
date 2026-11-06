@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "HESS DO-SMC: Python simulation of disturbance-observer-based sliding-mode control for battery-supercapacitor hybrid energy storage"
+abstract: >-
+  Numba-accelerated Python simulation of a battery-supercapacitor hybrid energy
+  storage system (HESS) for electric vehicles, comparing a nonlinear
+  disturbance observer-based sliding-mode controller (DO-SMC) with PI and
+  robust model predictive control on the same plant, current allocation,
+  limits and measurement noise. Includes averaged and switched-PWM plant
+  models, paired Monte Carlo runs, parameter sweeps and automated
+  verification checks.
+authors:
+  - family-names: Vu
+    given-names: Duc Minh
+version: 1.0.0
+date-released: 2026-11-06
+license: MIT
+repository-code: "https://github.com/DucMinhVu09/hess-do-smc"
+keywords:
+  - hybrid energy storage system
+  - supercapacitor
+  - sliding mode control
+  - disturbance observer
+  - model predictive control
+  - electric vehicle
+  - power electronics
+  - numba
+references:
+  - type: conference-paper
+    title: "Robust Nonlinear Disturbance Observer-Based Sliding Mode Control for Constrained Hybrid Energy Storage Systems under Load Uncertainty"
+    authors:
+      - family-names: Ha
+        given-names: Vo Thanh
+      - family-names: Vu
+        given-names: Duc Minh
+      - family-names: Nguyen
+        given-names: Van Hai
+      - family-names: Nguyen
+        given-names: Minh Huy
+    conference:
+      name: "8th International Conference on Green Technology and Sustainable Development (GTSD 2026)"
+    year: 2026

@@ -1,0 +1,6 @@
+numpy>=2.0
+scipy>=1.13
+matplotlib>=3.9
+numba>=0.60
+PyYAML>=6.0
+# tested with: numpy 2.5.3, scipy 1.18.1, matplotlib 3.11.2, numba 0.68.1, PyYAML, Python 3.13
