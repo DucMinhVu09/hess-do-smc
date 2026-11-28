@@ -1,42 +1,23 @@
 # Data
 
+`scripts/run_all.py` writes all simulation data here. These folders are created when you run the code and are not tracked by git.
+
 ```
 data/
-├── processed/   in git: aggregated metrics that every results table is built from
-└── raw/         not in git (~240 MB): time series of every simulation run
+├── raw/         time series of every run (.npz) + run metadata (.json)
+└── processed/   aggregated metrics (.json) used to build the tables and figures
 ```
 
-## `processed/` (in git)
+## `processed/`
 
-| File | Content |
-|---|---|
-| `nominal_metrics.json` | Metrics per scenario × controller (global and per event), energy balance, MPC design summary |
-| `montecarlo_metrics.json` | 30 samples × 3 controllers × 2 scenarios: drawn plant/load factors and metrics of each run |
-| `sweeps_metrics.json` | Sweeps over λ, k<sub>s</sub>, c<sub>v</sub>, allocation variant and integration step |
-| `switched_metrics.json` | Switched-PWM runs, including current-ripple windows |
-| `timing.json` | Controller-update timing benchmark |
+| File | Written by | Content |
+|---|---|---|
+| `nominal_metrics.json` | `nominal` | Metrics per scenario × controller (global and per load event), energy balance, MPC design summary |
+| `switched_metrics.json` | `switched` | Switched-PWM runs, including current-ripple windows |
+| `timing.json` | `timing` | Controller computation time |
+| `montecarlo_metrics.json` | `montecarlo` | Drawn plant/load factors and metrics of every Monte Carlo run |
 
-`python scripts/run_all.py report` rebuilds `results/tables/` and the Monte Carlo and sweep figures from these files alone.
-
-## `raw/` (not in git)
-
-There are two ways to get the raw time series.
-
-1. **Regenerate them.** Runs are deterministic for a given seed.
-
-   ```bash
-   python scripts/run_all.py nominal      # data/raw/nominal/   (~30 s)
-   python scripts/run_all.py switched     # data/raw/switched/  (~40 s)
-   python scripts/run_all.py montecarlo   # data/raw/mc_*/      (~7.5 min on 2 cores)
-   ```
-
-2. **Download them.** Get the raw-data archive (`hess-dosmc-raw-data-v1.0.zip`) from the repository's **Releases** page and unpack it in the repository root:
-
-   ```bash
-   unzip hess-dosmc-raw-data-v1.0.zip     # creates data/raw/...
-   ```
-
-### Layout
+## `raw/`
 
 | Folder | Files | Sampling |
 |---|---|---|
@@ -69,16 +50,4 @@ There are two ways to get the raw time series.
 
 ### `.json` metadata
 
-Each run records the following fields:
-
-- **Run identity:** `run_id`, `timestamp_utc`, `controller`, `scenario`, `scenario_source`, `seed`.
-- **Simulation settings:** `switched`, `noise`, `overrides`, `Tend`, `log_every`.
-- **Outcome:** `status`, `n_samples_logged`, `wall_time_s`, `final_state`.
-- **Provenance:** `code_hash`, `python`, `machine`.
-- **Configuration:** the full parameter vector `params` and the MPC design summary `mpc_design`.
-- **Monte Carlo runs only:** `file` and `raw_decimation`.
-
-### Provenance
-
-- **Code hash of the stored runs:** `b9e050c0f2b2`. `code_hash` is the first 12 hex digits of a SHA-256 over `src/hess/*.py`.
-- **Current hash:** `04fd635a0ffd`. The only later change to `src/hess` is a reworded module docstring in `kernel.py`, and the code itself is unchanged. Runs from this repository therefore give the same results but record the new hash.
+Each run records its identity (`run_id`, `timestamp_utc`, `controller`, `scenario`, `seed`), its settings (`switched`, `noise`, `overrides`, `Tend`, `log_every`), its outcome (`status`, `n_samples_logged`, `wall_time_s`, `final_state`), the full parameter vector `params`, the MPC design summary `mpc_design`, and `code_hash`, a SHA-256 prefix of `src/hess/*.py` that identifies the code version.

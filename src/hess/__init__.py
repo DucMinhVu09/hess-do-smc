@@ -1,1 +1,1 @@
-"""HESS DO-SMC reproduction package (battery-supercapacitor, PI / DO-SMC / robust MPC)."""
+"""HESS DO-SMC simulation package (battery-supercapacitor HESS; PI / DO-SMC / robust MPC)."""

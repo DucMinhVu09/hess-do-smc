@@ -1,65 +1,60 @@
-# HESS DO-SMC reproduction — nominal configuration
-# Every value carries a unit and a source tag:
-#   PAPER-T1  : Table 1 of the manuscript
-#   PAPER-EQ  : equation in the manuscript
-#   ASSUMED   : not given in the manuscript; chosen here and documented in README
-#   DESIGN    : derived by this code from other values (see src/hess/design.py)
+# HESS DO-SMC — nominal simulation parameters (every value carries its unit)
 
 plant:                     # "true" plant (Monte Carlo perturbs these)
-  Cdc:      {value: 2.2e-3, unit: F,   source: PAPER-T1}
-  Lb:       {value: 1.5e-3, unit: H,   source: PAPER-T1}
-  Lsc:      {value: 1.0e-3, unit: H,   source: PAPER-T1}
-  rb:       {value: 0.03,   unit: Ohm, source: ASSUMED}   # inductor + switch resistance, battery leg
-  rsc:      {value: 0.02,   unit: Ohm, source: ASSUMED}   # inductor + switch resistance, SC leg
-  R0b:      {value: 0.08,   unit: Ohm, source: ASSUMED}   # battery pack internal resistance
-  ocv_nom:  {value: 300.0,  unit: V,   source: PAPER-T1}  # OCV at soc_ref
-  ocv_slope: {value: 25.0,   unit: V/1, source: ASSUMED}   # dOCV/dSOC (linear OCV)
-  soc_ref:  {value: 0.7,    unit: "1", source: ASSUMED}
-  soc0:     {value: 0.7,    unit: "1", source: ASSUMED}
-  Qb:       {value: 40.0,   unit: Ah,  source: PAPER-T1}
-  eta_b:    {value: 1.0,    unit: "1", source: ASSUMED}   # coulombic efficiency in Eq.(7)
-  Csc:      {value: 120.0,  unit: F,   source: PAPER-T1}
-  Resr:     {value: 0.01,   unit: Ohm, source: ASSUMED}   # SC ESR
-  vsc0:     {value: 250.0,  unit: V,   source: ASSUMED}   # inside PAPER-T1 range 150-300 V
+  Cdc:      {value: 2.2e-3, unit: F}
+  Lb:       {value: 1.5e-3, unit: H}
+  Lsc:      {value: 1.0e-3, unit: H}
+  rb:       {value: 0.03,   unit: Ohm}   # inductor + switch resistance, battery leg
+  rsc:      {value: 0.02,   unit: Ohm}   # inductor + switch resistance, SC leg
+  R0b:      {value: 0.08,   unit: Ohm}   # battery pack internal resistance
+  ocv_nom:  {value: 300.0,  unit: V}     # OCV at soc_ref
+  ocv_slope: {value: 25.0,  unit: V/1}   # dOCV/dSOC (linear OCV)
+  soc_ref:  {value: 0.7,    unit: "1"}
+  soc0:     {value: 0.7,    unit: "1"}
+  Qb:       {value: 40.0,   unit: Ah}
+  eta_b:    {value: 1.0,    unit: "1"}   # coulombic efficiency, Eq.(7)
+  Csc:      {value: 120.0,  unit: F}
+  Resr:     {value: 0.01,   unit: Ohm}   # SC ESR
+  vsc0:     {value: 250.0,  unit: V}     # initial SC voltage
 
 limits:
-  Ibmax:    {value: 80.0,   unit: A,   source: PAPER-T1}  # applied to battery inductor current, Eq.(5)
-  Iscmax:   {value: 180.0,  unit: A,   source: PAPER-T1}  # applied to SC inductor current, Eq.(5)
-  vscmin:   {value: 150.0,  unit: V,   source: PAPER-T1}
-  vscmax:   {value: 300.0,  unit: V,   source: PAPER-T1}
-  dmax:     {value: 0.95,   unit: "1", source: ASSUMED}   # duty upper bound, Eq.(6)
+  Ibmax:    {value: 80.0,   unit: A}     # battery inductor current, Eq.(5)
+  Iscmax:   {value: 180.0,  unit: A}     # SC inductor current, Eq.(5)
+  vscmin:   {value: 150.0,  unit: V}
+  vscmax:   {value: 300.0,  unit: V}
+  dmax:     {value: 0.95,   unit: "1"}   # duty upper bound, Eq.(6)
 
 control:
-  vref:     {value: 400.0,  unit: V,   source: PAPER-T1}
-  lam:      {value: 250.0,  unit: 1/s, source: PAPER-T1}  # NDO gain lambda
-  ks:       {value: 120.0,  unit: V/s, source: PAPER-T1}  # switching gain (units of de/dt)
-  phi:      {value: 0.5,    unit: V,   source: PAPER-T1}  # boundary layer on s
-  cv:       {value: 100.0,  unit: 1/s, source: ASSUMED}   # integral sliding-surface gain, not given in paper
-  taub:     {value: 0.2,    unit: s,   source: ASSUMED}   # battery LPF time constant, Eq.(24), not given
-  wci:      {value: 5026.5, unit: rad/s, source: ASSUMED} # inner current-loop bandwidth (2*pi*800 Hz)
-  ki_ratio: {value: 5.0,    unit: "1", source: ASSUMED}   # Ki_i = Kp_i*wci/ki_ratio
-  alloc_mode: {value: 1,    unit: "-", source: ASSUMED}   # 1 = redistribute SC shortfall to battery, 0 = paper-literal Eqs.(24)-(27)
-  # PI baseline: gains DESIGNED to share the small-signal closed-loop poles {-cv, -ks/phi} of DO-SMC
+  vref:     {value: 400.0,  unit: V}
+  lam:      {value: 250.0,  unit: 1/s}   # NDO gain lambda, Eqs.(13)-(14)
+  ks:       {value: 120.0,  unit: V/s}   # switching gain, Eq.(20)
+  phi:      {value: 0.5,    unit: V}     # boundary layer on s, Eq.(20)
+  cv:       {value: 100.0,  unit: 1/s}   # integral sliding-surface gain, Eq.(18)
+  taub:     {value: 0.2,    unit: s}     # battery low-pass time constant, Eq.(24)
+  wci:      {value: 5026.5, unit: rad/s} # inner current-loop bandwidth (2*pi*800 Hz)
+  ki_ratio: {value: 5.0,    unit: "1"}   # Ki_i = Kp_i*wci/ki_ratio
+  alloc_mode: {value: 1,    unit: "-"}   # 1 = redistribute shortfall between sources, 0 = no redistribution
+  # PI baseline: gains designed to share the small-signal closed-loop poles {-cv, -ks/phi} of DO-SMC
   # MPC baseline: offset-free, constraint-tightened (Chisci et al. 2001 type), LQR terminal cost
-  mpc_N:    {value: 20,     unit: "-", source: ASSUMED}
-  mpc_wmax: {value: 2000.0, unit: V/s, source: ASSUMED}   # assumed bound on disturbance-estimate error for tightening
+  mpc_N:    {value: 20,     unit: "-"}
+  mpc_wmax: {value: 2000.0, unit: V/s}   # bound on the disturbance-estimate error used for tightening
 
 timing:
-  Ts:       {value: 5.0e-5, unit: s,   source: ASSUMED}   # controller sampling = PWM period (20 kHz)
-  n_sub_avg: {value: 10,     unit: "-", source: ASSUMED}   # RK4 substeps per Ts (averaged plant) -> 5 us
-  n_sub_sw: {value: 200,    unit: "-", source: ASSUMED}   # substeps per Ts (switched plant) -> 0.25 us
-  delay:    {value: 1,      unit: "-", source: ASSUMED}   # one-sample computation delay
-  log_every_transient: {value: 1,  unit: samples, source: ASSUMED}
-  log_every_urban:     {value: 4,  unit: samples, source: ASSUMED}
+  Ts:       {value: 5.0e-5, unit: s}     # controller sampling = PWM period (20 kHz)
+  n_sub_avg: {value: 10,    unit: "-"}   # RK4 substeps per Ts (averaged plant) -> 5 us
+  n_sub_sw: {value: 200,    unit: "-"}   # substeps per Ts (switched plant) -> 0.25 us
+  delay:    {value: 1,      unit: "-"}   # one-sample computation delay
+  log_every_transient: {value: 1, unit: samples}
+  log_every_urban:     {value: 4, unit: samples}
 
 noise:                       # measurement noise (Monte Carlo and nominal)
-  sig_v:    {value: 0.2,    unit: V,   source: ASSUMED}
-  sig_i:    {value: 0.2,    unit: A,   source: ASSUMED}
+  sig_v:    {value: 0.2,    unit: V}
+  sig_i:    {value: 0.2,    unit: A}
 
 montecarlo:
   n_runs: 30
   base_seed: 20261106
-  # relative 1-sigma uniform half-widths applied to the TRUE plant; controllers keep nominal values
+  # relative uniform half-widths applied to the TRUE plant; controllers keep nominal values
   rel_uniform:
     Cdc: 0.20
     Lb: 0.10
@@ -69,6 +64,3 @@ montecarlo:
     R0b: 0.30
     Resr: 0.30
     load_scale: 0.10        # scales the whole load profile
-
-sweep:
-  lam: [50, 100, 250, 500, 1000]

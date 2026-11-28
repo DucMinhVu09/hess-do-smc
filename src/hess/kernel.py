@@ -7,9 +7,8 @@ Plant (true parameters, averaged or switched bidirectional boost legs):
     Csc dvC/dt   = -iLsc                                   (Eq.(8))
     dSOC/dt      = -eta_b iLb / (3600 Qb)                  (Eq.(7))
 q = duty d (averaged) or switch state from a triangular carrier (switched).
-The converter legs of Eqs.(3)-(4) are written in the standard averaged bidirectional-boost
-form above, so the control input is the duty ratio d in [0, d_max]; in the u-notation of
-Eqs.(3)-(4) this corresponds to u = 1 + d * v_dc / v_src (see README, "Model").
+Converter legs, Eqs.(3)-(4), in duty-ratio form with d in [0, d_max]
+(u = 1 + d * v_dc / v_src in the notation of Eqs.(3)-(4)).
 
 Extra integrated energy states give an exact energy-balance check.
 """
@@ -227,7 +226,7 @@ def ctrl_step(p, mem, vdc_m, iLb_m, iLsc_m, vb_m, vsc_m, H, Hinv, F, margin, dwo
     # battery / SC allocation, Eqs.(23)-(27) in power form
     Pstar = vdc_m * u
     mem[2] += Ts / p[TAUB] * (Pstar - mem[2])
-    if p[ALLOC_MODE] < 0.5:              # paper-literal: i_sc* = i_HESS* - i_b*(unsaturated)
+    if p[ALLOC_MODE] < 0.5:              # no redistribution: i_sc* = i_HESS* - i_b*(unsaturated)
         Pb_un = mem[2]
         iLb_ref = clip(Pb_un / vb_m, -p[IBMAX], p[IBMAX])
         iLsc_ref = clip((Pstar - Pb_un) / vsc_m, -ch_sc, dis_sc)

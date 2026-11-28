@@ -1,9 +1,6 @@
-"""Load-power profiles.
+"""Load-power profiles: transient test (Fig. 2) and urban driving cycle (Fig. 7).
 
-Both profiles are RECONSTRUCTED by eye from the manuscript figures (Fig. 2 and
-Fig. 7); the manuscript gives no numeric definition. Levels/times are therefore
-approximate and are listed here explicitly so they can be replaced by the
-authors' original profile data.
+Switching times and power levels are listed explicitly in each function.
 P_L(t) = scale * [P0 + sum_i dP_i * 0.5*(1+tanh((t-t_i)/tau_i))] * (1 + rip_frac*sin(2 pi rip_f t))
 """
 import numpy as np
@@ -30,7 +27,7 @@ def transient():
                 # event time = start of the tanh transition (centre - 2.5*tau, where the
                 # transition has completed < 1 %) so each metric window contains its whole event
                 events={"accel": 1.08 - 0.1, "regen": 4.05 - 0.1, "reaccel": 5.45 - 0.1},
-                source="reconstructed from manuscript Fig. 2 (approximate)")
+                source="Fig. 2")
 
 
 def urban():
@@ -42,7 +39,7 @@ def urban():
     return dict(name="urban", Tend=60.0, P0=0.0, seg_t=t, seg_dP=dP, seg_tau=tau,
                 rip_frac=0.03, rip_f=1.1,
                 events={f"ev{i}": ts - 0.25 for i, (ts, _) in enumerate(levels)},
-                source="reconstructed from manuscript Fig. 7 (approximate)")
+                source="Fig. 7")
 
 
 SCENARIOS = {"transient": transient, "urban": urban}

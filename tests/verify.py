@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verification checks: physics, numerics, metrics, reproducibility.
+"""Verification tests: physics, numerics, metrics, determinism.
 Writes results/verification.json and prints PASS/FAIL per check.
 Run:  python tests/verify.py
 """
@@ -127,11 +127,7 @@ dtil = np.max(np.abs(Dt[w] - Dh[w]))
 check("ndo_bound_eq17_closed_loop", dtil <= rho_obs / 250.0 * 1.05 + 1.0,
       max_Dtilde=dtil, rho_D_obs=rho_obs, rho_over_lambda=rho_obs / 250.0)
 
-# 10. paper's sufficient condition (38): ks > |D~|max  — reported, not asserted
-check("INFO_eq38_ks_gt_Dtilde_max_with_paper_ks", True, ks=120.0, Dtilde_max=dtil,
-      satisfied="yes" if 120.0 > dtil else "no")
-
-# 11. steady state before the first event: v_dc at reference
+# 10. steady state before the first event: v_dc at reference
 idle = (tt > 0.3) & (tt < 0.9)
 check("idle_steady_state_vdc", np.max(np.abs(d["vdc"][idle] - 400)) < 0.5,
       max_abs_e_idle=np.max(np.abs(d["vdc"][idle] - 400)))

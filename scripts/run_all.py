@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Reproduce every figure/table of the HESS DO-SMC study from scratch.
+"""Run the HESS DO-SMC simulations and build the result tables and figures.
 
     python scripts/run_all.py all            # everything (~10 min on 2 cores; Monte Carlo dominates)
-    python scripts/run_all.py nominal        # nominal transient + urban runs
-    python scripts/run_all.py montecarlo     # paired Monte Carlo
-    python scripts/run_all.py sweeps         # lambda / ks / cv / allocation / timestep
+    python scripts/run_all.py nominal        # transient + urban runs, three controllers
     python scripts/run_all.py switched       # switched-PWM runs (current ripple)
-    python scripts/run_all.py timing         # controller cost benchmark
-    python scripts/run_all.py report         # tables + figures from saved data only
+    python scripts/run_all.py timing         # controller computation time
+    python scripts/run_all.py montecarlo     # Monte Carlo runs under parameter/load uncertainty
+    python scripts/run_all.py report         # tables + figures from the stored runs
 """
 import argparse
 import json
@@ -125,39 +124,6 @@ def do_montecarlo(cfg, nproc=2):
     print(f"[mc] {len(jobs)} runs in {time.time() - t0:.0f} s")
 
 
-# ---------------------------------------------------------------- sweeps
-def do_sweeps(cfg):
-    sc = SCENARIOS["transient"]()
-    res = {"lam": {}, "ks": {}, "cv": {}, "alloc": {}, "timestep": {}}
-    for lam in cfg["sweep"]["lam"]:
-        d, m = run(cfg, CTRL_DOSMC, sc, noise=False, overrides={"lam": lam})
-        res["lam"][str(lam)] = run_metrics(d, m, sc)
-    for ks in [120, 500, 1000, 2000, 5000]:
-        ov = {"ks": ks, "phi": ks / 240.0}   # keeps boundary-layer slope ks/phi = 240 1/s
-        d, m = run(cfg, CTRL_DOSMC, sc, noise=False, overrides=ov)
-        res["ks"][str(ks)] = run_metrics(d, m, sc)
-    for cv in [50, 100, 200, 400]:
-        r = {}
-        for c in (CTRL_PI, CTRL_DOSMC):   # PI gains follow cv (same small-signal poles)
-            d, m = run(cfg, c, sc, noise=False, overrides={"cv": cv})
-            r[CTRL_NAMES[c]] = run_metrics(d, m, sc)
-        res["cv"][str(cv)] = r
-    for mode, lab in ((0, "paper_literal_eq24_27"), (1, "redistribute")):
-        r = {}
-        for c in CTRLS:
-            d, m = run(cfg, c, sc, noise=False, overrides={"alloc_mode": mode})
-            r[CTRL_NAMES[c]] = run_metrics(d, m, sc)
-        res["alloc"][lab] = r
-    for nsub in (10, 20, 40):
-        r = {}
-        for c in CTRLS:
-            d, m = run(cfg, c, sc, noise=False, overrides={"n_sub": nsub})
-            r[CTRL_NAMES[c]] = run_metrics(d, m, sc)
-        res["timestep"][str(nsub)] = r
-    dump(res, os.path.join(PROC, "sweeps_metrics.json"))
-    print("[sweeps] done")
-
-
 # ---------------------------------------------------------------- switched
 def do_switched(cfg):
     sc = SCENARIOS["transient"]()
@@ -199,20 +165,23 @@ def _fmt(x, nd=2):
 
 
 def do_report(cfg):
+    if not os.path.exists(os.path.join(PROC, "nominal_metrics.json")):
+        print("[report] no stored runs in data/processed/ -> run `python scripts/run_all.py nominal` "
+              "(or `all`) first")
+        return
     plots.style()
     os.makedirs(FIG, exist_ok=True); os.makedirs(TAB, exist_ok=True)
     nom = json.load(open(os.path.join(PROC, "nominal_metrics.json")))
     sw = json.load(open(os.path.join(PROC, "switched_metrics.json"))) if os.path.exists(os.path.join(PROC, "switched_metrics.json")) else None
     tim = json.load(open(os.path.join(PROC, "timing.json"))) if os.path.exists(os.path.join(PROC, "timing.json")) else None
 
-    # ---------- figures from nominal raw data (time series; not stored in git)
+    # ---------- figures from the nominal time series
     for sname in ("transient", "urban"):
         stems = [nom[sname][cname]["file"] for cname in plots.ORDER]
         missing = [s for s in stems if not os.path.exists(os.path.join(RAW, "nominal", s + ".npz"))]
         if missing:
-            print(f"[report] raw time series for '{sname}' not found in data/raw/nominal/ -> "
-                  "skipping its time-series figures (run `python scripts/run_all.py nominal` "
-                  "or unpack the raw-data release; see data/README.md)")
+            print(f"[report] time series for '{sname}' not found in data/raw/nominal/ -> "
+                  "skipping its figures (run `python scripts/run_all.py nominal` first)")
             continue
         runs = {}
         for cname in plots.ORDER:
@@ -231,7 +200,7 @@ def do_report(cfg):
             plots.fig_soc(runs, os.path.join(FIG, "fig08_soc_urban"))
             plots.fig_vdc(runs, os.path.join(FIG, "fig09_vdc_urban"), zooms=((21.8, 23.0), (32.8, 34.0)))
 
-    # ---------- Table 2: transient benchmark (this simulation)
+    # ---------- transient test
     rows = []
     hdr = ["Performance index", "PI", "Robust MPC", "DO-SMC"]
     T = nom["transient"]
@@ -258,9 +227,9 @@ def do_report(cfg):
     row("Max |i_b| above limit (A)", lambda n: _fmt(T[n]["global"]["ib_over_A"], 2))
     row("Max NDO error |D~| (V/s)", lambda n: _fmt(T[n]["global"].get("Dtilde_max_Vps"), 0) if n != "PI" else "–")
     row("Status", lambda n: T[n]["status"])
-    _write_table(rows, hdr, os.path.join(TAB, "table2_simulated_transient"))
+    _write_table(rows, hdr, os.path.join(TAB, "table_transient"))
 
-    # urban table
+    # ---------- urban driving cycle
     U = nom["urban"]
     rows = []
     def urow(label, f):
@@ -273,7 +242,7 @@ def do_report(cfg):
     urow("Final battery SOC (%)", lambda n: _fmt(100 * U[n]["global"]["soc_b_final"], 3))
     urow("Min SC voltage (V)", lambda n: _fmt(U[n]["global"]["vsc_min_V"], 1))
     urow("Current-limit violation", lambda n: "Yes" if U[n]["global"]["constraint_violation"] else "No")
-    _write_table(rows, hdr, os.path.join(TAB, "table3_simulated_urban"))
+    _write_table(rows, hdr, os.path.join(TAB, "table_urban"))
 
     # ---------- Monte Carlo
     mcp = os.path.join(PROC, "montecarlo_metrics.json")
@@ -315,53 +284,9 @@ def do_report(cfg):
                 ci = stats.t.ppf(0.975, nn - 1) * np.std(dlt, ddof=1) / np.sqrt(nn)
                 rows.append([f"Paired Δ max dev (DO-SMC − {base}) mean [95 % CI] (V)", "", "",
                              f"{np.mean(dlt):.3f} [{np.mean(dlt) - ci:.3f}, {np.mean(dlt) + ci:.3f}]"])
-            _write_table(rows, hdr, os.path.join(TAB, f"table4_montecarlo_{sname}"))
+            _write_table(rows, hdr, os.path.join(TAB, f"table_montecarlo_{sname}"))
             plots.fig_box(tbl, "max_dev_V", "Max. |v_dc−v*| (V)", os.path.join(FIG, f"fig10_mc_maxdev_{sname}"))
 
-    # ---------- sweeps
-    swp = os.path.join(PROC, "sweeps_metrics.json")
-    if os.path.exists(swp):
-        S = json.load(open(swp))
-        lam = [float(k) for k in S["lam"]]
-        plots.fig_sweep(lam, {"max |e| (V)": [S["lam"][k]["global"]["max_dev_V"] for k in S["lam"]]},
-                        r"NDO gain $\lambda$ (1/s)", "Max. voltage deviation (V)", os.path.join(FIG, "fig11_sweep_lambda"))
-        ks = [float(k) for k in S["ks"]]
-        plots.fig_sweep(ks, {r"max $|\tilde D|$": [S["ks"][k]["global"]["Dtilde_max_Vps"] for k in S["ks"]],
-                             r"$k_s$ (Eq. 38 needs $k_s>|\tilde D|_{max}$)": ks},
-                        r"switching gain $k_s$ (V/s), $\phi_s=k_s/240$", "V/s", os.path.join(FIG, "fig12_sweep_ks_condition"))
-        plots.fig_sweep(ks, {"max |e| (V)": [S["ks"][k]["global"]["max_dev_V"] for k in S["ks"]]},
-                        r"switching gain $k_s$ (V/s), $\phi_s=k_s/240$", "Max. voltage deviation (V)",
-                        os.path.join(FIG, "fig13_sweep_ks_maxdev"))
-        rows = []
-        for k in S["lam"]:
-            g = S["lam"][k]["global"]
-            rows.append([f"λ = {k}", _fmt(g["max_dev_V"]), _fmt(g["rms_e_V"], 3), _fmt(g["Dtilde_max_Vps"], 0)])
-        _write_table(rows, ["DO-SMC, λ sweep", "max |e| (V)", "RMS e (V)", "max |D~| (V/s)"], os.path.join(TAB, "table5_sweep_lambda"))
-        rows = []
-        for k in S["ks"]:
-            g = S["ks"][k]["global"]
-            rows.append([f"ks = {k}, φ = {float(k)/240:.3f}", _fmt(g["max_dev_V"]), _fmt(g["rms_e_V"], 3),
-                         _fmt(g["Dtilde_max_Vps"], 0), "yes" if float(k) > g["Dtilde_max_Vps"] else "no"])
-        _write_table(rows, ["DO-SMC, ks sweep", "max |e| (V)", "RMS e (V)", "max |D~| (V/s)", "Eq.(38) ks>|D~|max"],
-                     os.path.join(TAB, "table6_sweep_ks"))
-        rows = []
-        for k in S["cv"]:
-            rows.append([f"cv = {k}"] + [_fmt(S["cv"][k][n]["global"]["max_dev_V"]) for n in ("PI", "DO-SMC")] +
-                        [_fmt(S["cv"][k][n]["events"]["accel"]["settle_s"], 3) for n in ("PI", "DO-SMC")])
-        _write_table(rows, ["cv (1/s)", "PI max|e| (V)", "DO-SMC max|e| (V)", "PI settle accel (s)", "DO-SMC settle accel (s)"],
-                     os.path.join(TAB, "table7_sweep_cv"))
-        rows = []
-        for lab in S["alloc"]:
-            rows.append([lab] + [f"{S['alloc'][lab][n]['status']}, max|e|={_fmt(S['alloc'][lab][n]['global']['max_dev_V'])} V"
-                                 for n in plots.ORDER])
-        _write_table(rows, ["Allocation"] + plots.ORDER, os.path.join(TAB, "table8_allocation_ablation"))
-        rows = []
-        for k in S["timestep"]:
-            rows.append([f"n_sub={k} (h={50/float(k):.2f} us)"] +
-                        [_fmt(S["timestep"][k][n]["global"]["max_dev_V"], 4) for n in plots.ORDER] +
-                        [_fmt(S["timestep"][k][n]["global"]["ib_peak_A"], 4) for n in plots.ORDER])
-        _write_table(rows, ["plant step"] + [f"max|e| {n}" for n in plots.ORDER] + [f"ib_pk {n}" for n in plots.ORDER],
-                     os.path.join(TAB, "table9_timestep_convergence"))
     print("[report] tables ->", TAB, " figures ->", FIG)
 
 
@@ -382,15 +307,13 @@ def _write_table(rows, hdr, stem):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["all", "nominal", "montecarlo", "sweeps", "switched", "timing", "report"])
+    ap.add_argument("what", choices=["all", "nominal", "switched", "timing", "montecarlo", "report"])
     ap.add_argument("--nproc", type=int, default=2)
     a = ap.parse_args()
     cfg = load_config(CFG_PATH)
     t0 = time.time()
     if a.what in ("all", "nominal"):
         do_nominal(cfg)
-    if a.what in ("all", "sweeps"):
-        do_sweeps(cfg)
     if a.what in ("all", "switched"):
         do_switched(cfg)
     if a.what in ("all", "timing"):

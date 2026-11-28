@@ -100,15 +100,3 @@ def fig_box(table, metric, ylabel, path):
         patch.set_facecolor(COL[n]); patch.set_alpha(0.4)
     ax.set_ylabel(ylabel)
     save(fig, path)
-
-
-def fig_sweep(xs, ys_dict, xlabel, ylabel, path, logx=True, hline=None):
-    fig, ax = plt.subplots(figsize=(W1, 1.9))
-    for lab, ys in ys_dict.items():
-        ax.plot(xs, ys, "o-", label=lab)
-    if logx:
-        ax.set_xscale("log")
-    if hline is not None:
-        ax.axhline(hline, color="k", ls=":", lw=0.8)
-    ax.set_xlabel(xlabel); ax.set_ylabel(ylabel); ax.legend(loc="best")
-    save(fig, path)

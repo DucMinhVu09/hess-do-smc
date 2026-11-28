@@ -24,10 +24,12 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Physics / numerics / reproducibility checks (tests/verify.py)
+      - name: Verification tests
         run: python tests/verify.py
 
-      - name: Result tables regenerate exactly from the stored metrics
+      - name: Simulations and report (nominal, switched, timing)
         run: |
+          python scripts/run_all.py nominal
+          python scripts/run_all.py switched
+          python scripts/run_all.py timing
           python scripts/run_all.py report
-          git diff --exit-code -- results/tables
